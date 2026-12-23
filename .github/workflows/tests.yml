@@ -1,0 +1,26 @@
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  argo:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/checkout@v5
+        with:
+          repository: arabyhost/cpanel-deploy
+          ref: v1.0.0
+          path: cpanel-deploy
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: cpanel-deploy/go.mod
+          cache: false
+      - run: shellcheck tests/e2e.sh
+      - run: tests/e2e.sh cpanel-deploy

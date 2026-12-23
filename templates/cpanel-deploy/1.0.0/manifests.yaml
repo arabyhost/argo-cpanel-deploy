@@ -1,0 +1,60 @@
+apiVersion: argoproj.io/v1alpha1
+kind: WorkflowTemplate
+metadata:
+  name: cpanel-deploy
+  labels:
+    app.kubernetes.io/version: "1.0.0"
+  annotations:
+    workflows.argoproj.io/description: >-
+      Deploys a built site to any cPanel hosting account with an API token. No SSH, no FTP, nothing to install on the
+      server. It packs the folder, uploads it in one request, unpacks it over the target folder and removes the archive.
+    workflows.argoproj.io/maintainer: "@arabyhost"
+    workflows.argoproj.io/tags: cpanel, deploy, web-hosting
+    workflows.argoproj.io/version: ">= 3.4.0"
+spec:
+  templates:
+    - name: deploy
+      inputs:
+        artifacts:
+          - name: site
+            description: The folder with the built site
+            path: /site
+        parameters:
+          - name: host
+            description: The server's own name, the one in the address of your cPanel, such as server.example.com
+          - name: username
+            description: The cPanel username
+          - name: source
+            description: The folder to deploy, inside the artifact, such as dist
+            value: "."
+          - name: target
+            description: The folder that receives it, inside the account's home
+            value: public_html
+          - name: exclude
+            description: Names or paths to leave out, separated by commas or lines, such as *.map
+            value: ""
+          - name: secret
+            description: The Secret that holds the cPanel API token, under the name "token"
+            value: cpanel
+          - name: image
+            description: The image that does the work
+            value: ghcr.io/arabyhost/cpanel-deploy:1
+      container:
+        image: "{{inputs.parameters.image}}"
+        command: [cpanel-deploy]
+        workingDir: /site
+        env:
+          - name: CPANEL_TOKEN
+            valueFrom:
+              secretKeyRef:
+                name: "{{inputs.parameters.secret}}"
+                key: token
+          - {name: CPANEL_HOST, value: "{{inputs.parameters.host}}"}
+          - {name: CPANEL_USERNAME, value: "{{inputs.parameters.username}}"}
+          - {name: CPANEL_SOURCE, value: "{{inputs.parameters.source}}"}
+          - {name: CPANEL_TARGET, value: "{{inputs.parameters.target}}"}
+          - {name: CPANEL_EXCLUDE, value: "{{inputs.parameters.exclude}}"}
+        securityContext:
+          allowPrivilegeEscalation: false
+        resources:
+          requests: {cpu: 50m, memory: 64Mi}

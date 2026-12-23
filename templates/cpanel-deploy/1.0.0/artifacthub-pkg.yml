@@ -1,0 +1,38 @@
+version: 1.0.0
+name: cpanel-deploy
+displayName: cPanel deploy
+createdAt: "2026-12-23T08:30:00Z"
+description: Deploys a built site to any cPanel hosting account with an API token. No SSH, no FTP, nothing to install on the server
+logoURL: https://arabyhost.com/icon-512.png
+license: MIT
+homeURL: https://arabyhost.com/en/guides/deploy-from-github/
+category: integration-delivery
+containersImages:
+  - name: cpanel-deploy
+    image: ghcr.io/arabyhost/cpanel-deploy:1
+keywords:
+  - cpanel
+  - deploy
+  - web-hosting
+  - shared-hosting
+  - argo-workflows
+links:
+  - name: Guide to automatic deploys on cPanel
+    url: https://arabyhost.com/en/guides/deploy-from-github/
+  - name: ArabyHost
+    url: https://arabyhost.com/en/
+  - name: source
+    url: https://github.com/arabyhost/argo-cpanel-deploy
+  - name: support
+    url: https://github.com/arabyhost/argo-cpanel-deploy/issues
+install: |
+  ```bash
+  kubectl apply -f https://raw.githubusercontent.com/arabyhost/argo-cpanel-deploy/v1.0.0/templates/cpanel-deploy/1.0.0/manifests.yaml
+  ```
+maintainers:
+  - name: ArabyHost
+    email: support@arabyhost.com
+provider:
+  name: ArabyHost
+annotations:
+  argo/version: ">= 3.4.0"

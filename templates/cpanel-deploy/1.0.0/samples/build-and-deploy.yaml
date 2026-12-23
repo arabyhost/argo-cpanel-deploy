@@ -1,0 +1,38 @@
+# Clones a site, builds it and puts the result on cPanel hosting.
+apiVersion: argoproj.io/v1alpha1
+kind: Workflow
+metadata:
+  generateName: website-
+spec:
+  entrypoint: website
+  arguments:
+    parameters:
+      - {name: repository, value: "https://github.com/you/website.git"}
+  templates:
+    - name: website
+      steps:
+        - - name: build
+            template: build
+        - - name: deploy
+            templateRef: {name: cpanel-deploy, template: deploy}
+            arguments:
+              artifacts:
+                - {name: site, from: "{{steps.build.outputs.artifacts.site}}"}
+              parameters:
+                - {name: host, value: server.example.com}
+                - {name: username, value: demo}
+                - {name: exclude, value: "*.map"}
+    - name: build
+      inputs:
+        artifacts:
+          - name: code
+            path: /code
+            git: {repo: "{{workflow.parameters.repository}}", depth: 1}
+      container:
+        image: docker.io/library/node:24-alpine
+        workingDir: /code
+        command: [sh, -c]
+        args: [npm ci && npm run build]
+      outputs:
+        artifacts:
+          - {name: site, path: /code/dist}
