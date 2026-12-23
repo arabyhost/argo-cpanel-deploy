@@ -8,7 +8,7 @@ work=$(mktemp -d)
 
 kind create cluster --wait 120s
 kubectl create namespace argo
-# the quick start brings an artifact repository and a service account for the workflows
+# the quick start brings an artifact repository, and the default service account may run workflows
 kubectl apply --server-side -n argo -f https://github.com/argoproj/argo-workflows/releases/latest/download/quick-start-minimal.yaml > /dev/null
 kubectl config set-context --current --namespace argo
 kubectl get deployments,serviceaccounts
@@ -38,7 +38,6 @@ import sys, yaml
 file, name, secret, host = sys.argv[1:]
 flow = yaml.safe_load(open(file))
 flow["metadata"] = {"name": name}
-flow["spec"]["serviceAccountName"] = "argo"
 website, build = flow["spec"]["templates"]
 given = website["steps"][1][0]["arguments"]["parameters"]
 given[:] = [dict(one, value=host) if one["name"] == "host" else one for one in given]
@@ -48,16 +47,20 @@ build["container"].update(image="docker.io/library/alpine:3", args=["mkdir -p di
 yaml.safe_dump(flow, sys.stdout)
 PY
   kubectl create -f "$work/$1.yaml"
-  kubectl wait "workflow/$1" --for="jsonpath={.status.phase}=$3" --timeout=300s || {
+  kubectl wait "workflow/$1" --for="jsonpath={.status.finishedAt}" --timeout=300s
+  if test "$(kubectl get workflow "$1" -o "jsonpath={.status.phase}")" != "$3"; then
     kubectl get pods; kubectl get workflow "$1" -o yaml; kubectl logs -l "workflows.argoproj.io/workflow=$1" -c main --tail=30; exit 1
-  }
+  fi
+  # what the build and the deploy step wrote
+  kubectl logs -l "workflows.argoproj.io/workflow=$1" -c main --tail=-1 | tee "$work/said"
 }
 
 deploy refused wrong Failed
+# cPanel refused the token, nothing broke before that
+grep -qi token "$work/said"
 test "$(cat "$work/home/public_html/index.html")" = old
 
 deploy website cpanel Succeeded
-kubectl logs -l workflows.argoproj.io/workflow=website -c main | tee "$work/said"
 if grep -q TESTTOKEN "$work/said"; then echo 'the token is in the log' >&2; exit 1; fi
 cd "$work/home/public_html"
 test "$(cat index.html)" = new
