@@ -16,8 +16,7 @@ spec:
     - name: deploy
       inputs:
         artifacts:
-          - name: site
-            description: The folder with the built site
+          - name: site  # the folder with the built site
             path: /site
         parameters:
           - name: host
